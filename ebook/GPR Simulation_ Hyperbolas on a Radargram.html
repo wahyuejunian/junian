@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GPR Simulation: Hyperbolas on a Radargram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#f3f5f6; --panel:#fff; --ink:#14202b; --muted:#5b6b78; --line:#d5dde2; --grid:#e3e9ed; --accent:#0b6e7a; --warm:#c2410c; --air:#cfeef2; --soil:#dcc09a;
+    --font-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --font-head:"Spectral",Georgia,"Times New Roman",serif; color-scheme:light; }
+  @media (prefers-color-scheme: dark) { :root { --paper:#10171d; --panel:#172029; --ink:#e7eef2; --muted:#93a4b1; --line:#2a3745; --grid:#212d38; --accent:#5cc3d1; --warm:#f08a3c; --air:#1f4a52; --soil:#6b5336; color-scheme:dark; } }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--font-body); font-size:15px; line-height:1.55; }
+  .wrap { padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(20px + env(safe-area-inset-bottom,0px)); }
+  .bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  h1 { font-family:var(--font-head); font-weight:600; font-size:clamp(20px,3vw,26px); line-height:1.15; margin:0; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; }
+  .layout { display:grid; grid-template-columns:310px minmax(0,1fr); gap:12px; align-items:stretch; }
+  .layout.hide-ctrl { grid-template-columns:minmax(0,1fr); }
+  .layout.hide-ctrl .controls { display:none; }
+  @media (max-width:880px) { .layout { grid-template-columns:1fr; } }
+  .controls { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:4px 14px 14px; }
+  fieldset { border:0; border-top:1px solid var(--line); margin:0; padding:10px 0 2px; min-inline-size:0; }
+  fieldset:first-of-type { border-top:0; }
+  legend { font-family:var(--font-head); font-weight:600; font-size:15px; padding:0; float:left; width:100%; margin-bottom:6px; }
+  legend + * { clear:both; }
+  .row { margin-bottom:8px; }
+  .row .tp { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .row label, .sel label { font-size:14px; }
+  .row output { font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600; font-size:14px; white-space:nowrap; }
+  input[type=range] { width:100%; margin:4px 0 0; accent-color:var(--accent); }
+  .sel { margin-bottom:12px; }
+  select { display:block; width:100%; margin-top:4px; font:inherit; font-size:14px; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:6px 8px; }
+  button { font:inherit; font-size:14px; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:4px; padding:6px 12px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--paper); font-weight:600; }
+  button.primary:hover:not(:disabled) { color:var(--paper); filter:brightness(1.08); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .charts { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+  .chart-block { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px; display:flex; flex-direction:column; min-width:0; }
+  .chart-block h2 { font-family:var(--font-head); font-size:15px; font-weight:600; margin:0 0 4px; }
+  .ct { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:2px 12px; }
+  .stats { display:flex; flex-wrap:wrap; gap:2px 14px; margin:0; padding:0; list-style:none; }
+  .stats li { font-size:13px; color:var(--muted); }
+  .stats b { color:var(--ink); font-variant-numeric:tabular-nums; font-weight:600; }
+  .cwrap { position:relative; height:280px; }
+  canvas { position:absolute; left:0; top:0; display:block; touch-action:none; }
+  .eq { font-family:"Cambria Math","STIX Two Math",Georgia,serif; background:var(--paper); border:1px solid var(--line); border-radius:4px; padding:8px 12px; margin:8px 0; overflow-x:auto; white-space:nowrap; }
+  details.notes { margin-top:14px; border-top:1px solid var(--line); padding-top:10px; font-size:14px; }
+  details.notes summary { cursor:pointer; font-family:var(--font-head); font-weight:600; font-size:17px; }
+  details.notes p { margin:8px 0; color:var(--muted); }
+  small { color:var(--muted); }
+  @media (min-width:900px) and (min-height:620px) {
+    html, body { height:100%; overflow:hidden; }
+    .wrap { height:100vh; padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(10px + env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; }
+    .layout { flex:1; min-height:0; }
+    .controls { height:100%; overflow-y:auto; }
+    .charts { height:100%; min-height:0; grid-template-rows:minmax(0,2fr) minmax(0,3fr); gap:10px; }
+    .chart-block { min-height:0; padding:8px 10px 6px; }
+    .cwrap { flex:1; min-height:0; height:auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <h1>GPR Simulation · Hyperbolas on a Radargram</h1>
+    <div class="tools">
+      <button type="button" class="primary" id="run">▶ Collect data</button>
+      <button type="button" id="reset">Reset</button>
+      <button type="button" id="toggle" aria-expanded="true">Hide parameters</button>
+    </div>
+  </header>
+
+  <div class="layout" id="layout">
+    <aside class="controls" id="controls">
+      <form onsubmit="return false">
+        <fieldset id="f-soil"><legend>Soil layers</legend>
+          <div class="sel"><label for="nl">Number of layers</label><select id="nl"><option value="1">1 layer</option><option value="2">2 layers</option><option value="3">3 layers</option></select></div>
+        </fieldset>
+        <fieldset id="f-ant"><legend>Antenna and signal</legend></fieldset>
+        <fieldset id="f-obj"><legend>Buried objects</legend>
+          <div class="sel"><label for="cnt">Number of objects</label><select id="cnt"><option value="1">1 object</option><option value="2">2 objects</option><option value="3">3 objects</option></select></div>
+          <div class="sel" id="selw"><label for="sel">Object to edit</label><select id="sel"></select></div>
+        </fieldset>
+        <fieldset id="f-rad"><legend>Radargram</legend>
+          <div class="sel"><label for="mode">Display</label><select id="mode"><option value="wig">Wiggle (lines)</option><option value="gray">Grayscale</option></select></div>
+        </fieldset>
+      </form>
+      <details class="notes">
+        <summary>How to read</summary>
+        <p>Drag an object (white circle) anywhere, or use the sliders, then click <b>Collect data</b>. The transmitter (T) and receiver (R) move along the surface and each position gives one trace. A hyperbola appears because the travel time is shortest when the antenna is directly above the object.</p>
+        <p>Each trace is the antenna wavelet (one sine cycle with period 1/f) convolved with the reflectivity series: the surface, the layer interfaces and the objects. Wave speed follows from permittivity, and reflection strength from the permittivity contrast. If the object is more permittive than its host, the polarity flips.</p>
+        <div class="eq">v = c/√ε<sub>r</sub> , R = (√ε₁ − √ε₂)/(√ε₁ + √ε₂) , t = √(t<sub>v</sub>² + (x−x<sub>T</sub>)²/v<sub>rms</sub>²) + √(t<sub>v</sub>² + (x−x<sub>R</sub>)²/v<sub>rms</sub>²)</div>
+        <small>t<sub>v</sub>: one-way vertical time to the top of the object, v<sub>rms</sub>: RMS velocity above it (straight-ray approximation, no ray bending). Amplitude = R × geometric spreading (1/path, referenced to 1 m) × 10<sup>−αL/20</sup>, then multiplied by the gain, which grows linearly in dB with time. α scales with antenna frequency (given at 200 MHz). Higher frequency gives finer resolution but weaker deep reflections.</small>
+      </details>
+    </aside>
+
+    <main class="charts">
+      <section class="chart-block"><h2>Ground section</h2><div class="cwrap"><canvas id="c1" role="img" aria-label="Ground section with antennas, layers and buried objects"></canvas></div></section>
+      <section class="chart-block"><div class="ct"><h2>Radargram</h2><ul class="stats" id="stats"></ul></div><div class="cwrap"><canvas id="c2" role="img" aria-label="Radargram"></canvas></div></section>
+    </main>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const C = 0.2998, XW = 10, ZM = 3.5, AIR = 0.4, TMAX = 120, DT = 0.25, NS = TMAX / DT, EDGE = 0.6, DISP = 0.5;
+const DEF = [{ x: 5, z: 1.5, r: 0.25, e: 1 }, { x: 3, z: 2.2, r: 0.25, e: 20 }, { x: 7, z: 1, r: 0.25, e: 1 }];
+const S = { nl: 1, e: [9, 16, 25], h: [1.2, 2.2], f: 200, sep: 0.2, al: 2, g: 40, mode: 'wig', dx: 0.1, obj: [{ ...DEF[0] }], sel: 0, tr: [], run: false, raf: 0, drag: false };
+const L = 58, R = 20, T = 12, B = 40;
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+const nTr = () => Math.floor((XW - 2 * EDGE) / S.dx + 1e-9) + 1;
+const xAt = i => EDGE + i * S.dx;
+
+// ---------- physics ----------
+const lay = () => { const b = [0, ...S.h.slice(0, S.nl - 1), 1e9]; return S.e.slice(0, S.nl).map((e, i) => ({ e, v: C / Math.sqrt(e), z0: b[i], z1: b[i + 1] })); };
+function down(zt) { let t = 0, s = 0; for (const l of lay()) { const dt = Math.max(0, Math.min(zt, l.z1) - l.z0) / l.v; t += dt; s += l.v * l.v * dt; } return [t, Math.sqrt(s / t)]; }
+const host = z => lay().find(l => z >= l.z0 && z < l.z1) || lay()[S.nl - 1];
+const refl = (a, b) => (Math.sqrt(a) - Math.sqrt(b)) / (Math.sqrt(a) + Math.sqrt(b));
+function add(a, t0, A, per) { for (let k = Math.max(0, Math.ceil(t0 / DT)); k < NS; k++) { const u = k * DT - t0; if (u > per) break; a[k] += A * Math.sin(2 * Math.PI * u / per); } }
+function trace(x) {
+  const a = new Float32Array(NS), per = 1000 / S.f, off = S.sep / 2, ly = lay(), al = S.al * S.f / 200;
+  const amp = (t, vr, Rc) => { const Lp = t * vr; return Rc * (1 / Math.max(Lp, 1)) * Math.pow(10, -al * Lp / 20); };
+  add(a, 0, 1, per);
+  for (let i = 1; i < S.nl; i++) { const [tv, vr] = down(S.h[i - 1]), t = Math.sqrt(4 * tv * tv + (S.sep / vr) ** 2); add(a, t, amp(t, vr, refl(ly[i - 1].e, ly[i].e)), per); }
+  for (const o of S.obj) {
+    const [tv, vr] = down(o.z - o.r), leg = d => Math.sqrt(tv * tv + (d / vr) ** 2), t = leg(x - off - o.x) + leg(x + off - o.x);
+    add(a, t, amp(t, vr, refl(host(o.z).e, o.e)), per);
+  }
+  for (let k = 0; k < NS; k++) a[k] *= Math.pow(10, S.g * (k * DT / TMAX) / 20);
+  return a;
+}
+
+// ---------- run control ----------
+function clear() { cancelAnimationFrame(S.raf); S.run = false; S.tr = []; $('run').disabled = false; draw(); }
+function step() {
+  if (!S.run) return;
+  const N = nTr(), per = Math.max(1, Math.round(N / 120));
+  for (let k = 0; k < per && S.tr.length < N; k++) S.tr.push(trace(xAt(S.tr.length)));
+  draw();
+  if (S.tr.length >= N) { S.run = false; $('run').disabled = false; } else S.raf = requestAnimationFrame(step);
+}
+$('run').addEventListener('click', () => { if (S.tr.length >= nTr()) S.tr = []; S.run = true; $('run').disabled = true; cancelAnimationFrame(S.raf); step(); });
+$('reset').addEventListener('click', clear);
+$('toggle').addEventListener('click', () => {
+  const hid = $('layout').classList.toggle('hide-ctrl');
+  $('toggle').textContent = hid ? 'Show parameters' : 'Hide parameters';
+  $('toggle').setAttribute('aria-expanded', String(!hid));
+});
+
+// ---------- controls ----------
+const rows = [], ob = () => S.obj[S.sel];
+const fix = () => {
+  S.h[0] = cl(S.h[0], 0.4, 2.4); S.h[1] = cl(S.h[1], S.h[0] + 0.3, 2.9);
+  S.obj.forEach(o => { o.r = cl(o.r, 0.1, 0.6); o.x = cl(o.x, 0.5, 9.5); o.z = Math.max(o.r + 0.05, Math.min(3, o.z)); });
+};
+function addSlider(box, label, min, max, step, get, set, fmt, vis) {
+  const row = document.createElement('div'); row.className = 'row'; const id = 's' + rows.length;
+  row.innerHTML = `<div class="tp"><label for="${id}">${label}</label><output></output></div><input type="range" id="${id}" min="${min}" max="${max}" step="${step}">`;
+  const inp = row.querySelector('input'), out = row.querySelector('output');
+  inp.addEventListener('input', () => { set(parseFloat(inp.value)); fix(); refresh(); clear(); });
+  $(box).append(row); rows.push({ row, inp, out, get, fmt, vis });
+}
+const sg = v => (v >= 0 ? '+' : '') + v.toFixed(2);
+const vf = e => (C / Math.sqrt(e)).toFixed(3);
+for (let i = 0; i < 3; i++) {
+  addSlider('f-soil', `Permittivity ε<sub>r</sub> of layer ${i + 1}`, 1, 30, 1, () => S.e[i], v => S.e[i] = v, v => `${v} (${vf(v)} m/ns)`, () => i < S.nl);
+  if (i < 2) addSlider('f-soil', `Depth of interface ${i + 1} (m)`, 0.4, 2.9, 0.05, () => S.h[i], v => S.h[i] = v, v => v.toFixed(2), () => i < S.nl - 1);
+}
+addSlider('f-ant', 'Center frequency (MHz)', 100, 800, 50, () => S.f, v => S.f = v, v => String(v));
+addSlider('f-ant', 'T–R separation (m)', 0.1, 1, 0.1, () => S.sep, v => S.sep = v, v => v.toFixed(1));
+addSlider('f-ant', 'Attenuation α at 200 MHz (dB/m)', 0, 10, 0.5, () => S.al, v => S.al = v, v => v.toFixed(1));
+addSlider('f-ant', 'Gain (dB over the time window)', 0, 80, 5, () => S.g, v => S.g = v, v => String(v));
+addSlider('f-obj', 'Horizontal position (m)', 0.5, 9.5, 0.05, () => ob().x, v => ob().x = v, v => v.toFixed(2));
+addSlider('f-obj', 'Depth of center (m)', 0.3, 3, 0.05, () => ob().z, v => ob().z = v, v => v.toFixed(2));
+addSlider('f-obj', 'Radius (m)', 0.1, 0.6, 0.05, () => ob().r, v => ob().r = v, v => v.toFixed(2));
+addSlider('f-obj', 'Permittivity ε<sub>r</sub> (1 = air void)', 1, 81, 1, () => ob().e, v => ob().e = v, v => `${v} (R = ${sg(refl(host(ob().z).e, v))})`);
+addSlider('f-rad', 'Trace spacing (m)', 0.05, 0.5, 0.05, () => S.dx, v => S.dx = v, v => v.toFixed(2));
+function refresh() {
+  rows.forEach(r => { r.row.hidden = r.vis ? !r.vis() : false; if (!r.row.hidden) { r.inp.value = r.get(); r.out.textContent = r.fmt(r.get()); } });
+  $('sel').innerHTML = S.obj.map((_, i) => `<option value="${i}">Object ${i + 1}</option>`).join(''); $('sel').value = S.sel;
+  $('selw').hidden = S.obj.length < 2; $('cnt').value = S.obj.length; $('nl').value = S.nl;
+}
+$('nl').addEventListener('change', e => { S.nl = +e.target.value; fix(); refresh(); clear(); });
+$('cnt').addEventListener('change', e => { const k = +e.target.value; while (S.obj.length < k) S.obj.push({ ...DEF[S.obj.length] }); S.obj.length = k; S.sel = Math.min(S.sel, k - 1); refresh(); clear(); });
+$('sel').addEventListener('change', e => { S.sel = +e.target.value; refresh(); draw(); });
+$('mode').addEventListener('change', e => { S.mode = e.target.value; draw(); });
+
+// ---------- drawing ----------
+function setup(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.parentElement.clientWidth, h = c.parentElement.clientHeight;
+  c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h };
+}
+const ln = (ctx, x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+let G = null;
+
+function draw() {
+  if (!$('c1').parentElement.clientWidth || !$('c1').parentElement.clientHeight) return;
+  const ink = cssv('--ink'), muted = cssv('--muted'), grid = cssv('--grid'), panel = cssv('--panel');
+  const font = '12px ' + cssv('--font-body'), N = nTr(), n = S.tr.length;
+
+  // ===== ground section =====
+  let { ctx, w, h } = setup($('c1')); ctx.font = font;
+  const pw = w - L - R, ph = h - T - 8;
+  const Xg = x => L + x / XW * pw, Yg = z => T + (z + AIR) / (ZM + AIR) * ph;
+  ctx.fillStyle = cssv('--air'); ctx.fillRect(L, T, pw, Yg(0) - T);
+  const ly = lay();
+  ly.forEach(l => {
+    const y0 = Yg(l.z0), y1 = Yg(Math.min(l.z1, ZM));
+    ctx.fillStyle = cssv('--soil'); ctx.fillRect(L, y0, pw, y1 - y0);
+    ctx.fillStyle = `rgba(0,0,0,${0.5 * Math.log(l.e) / Math.log(81)})`; ctx.fillRect(L, y0, pw, y1 - y0);
+  });
+  ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.strokeRect(L + .5, T + .5, pw - 1, ph - 1);
+  ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let z = 0; z <= ZM; z++) { ctx.fillText(String(z), L - 8, Yg(z)); ln(ctx, L - 4, Yg(z), L, Yg(z)); }
+  ctx.save(); ctx.translate(13, Yg(ZM / 2)); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText('Depth (m)', 0, 0); ctx.restore();
+  ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText('AIR', L + 8, T + 12);
+  ly.forEach((l, i) => { if (i) { ctx.strokeStyle = ink; ctx.setLineDash([6, 4]); ln(ctx, L, Yg(l.z0), L + pw, Yg(l.z0)); ctx.setLineDash([]); } ctx.fillText(`Layer ${i + 1}: ε\u1d63 = ${l.e}`, L + 8, Yg(l.z0) + 14); });
+  const geo = o => ({ cx: Xg(o.x), cy: Yg(o.z), rx: o.r / XW * pw, ry: o.r / (ZM + AIR) * ph });
+  G = { geo, T, ph, pw };
+  const xm = xAt(Math.min(n, N - 1)), xT = Xg(xm - S.sep / 2), xR = Xg(xm + S.sep / 2), yS = Yg(0), sq = Math.max(6, Math.min(14, S.sep / XW * pw - 2));
+  ctx.fillStyle = ink; ctx.fillRect(xT - sq / 2, yS - sq - 2, sq, sq); ctx.fillRect(xR - sq / 2, yS - sq - 2, sq, sq);
+  ctx.fillStyle = panel; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('T', xT, yS - sq / 2 - 2); ctx.fillText('R', xR, yS - sq / 2 - 2);
+  const { cx, cy, rx, ry } = geo(ob());
+  const near = px => { const dx = cx - px, dy = cy - yS, d = Math.hypot(dx / rx, dy / ry) || 1; return [cx - dx / d, cy - dy / d]; };
+  const pT = near(xT), pR = near(xR);
+  ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ln(ctx, xT, yS, pT[0], pT[1]); ln(ctx, pR[0], pR[1], xR, yS);
+  for (const [i, o] of S.obj.entries()) {
+    const g = geo(o), on = i === S.sel;
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = on ? cssv('--warm') : '#000'; ctx.lineWidth = on ? 3 : 1.5; ctx.beginPath(); ctx.ellipse(g.cx, g.cy, g.rx, g.ry, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText('Object ' + (i + 1) + (i === 0 ? ' (drag)' : ''), g.cx + g.rx + 8, g.cy);
+  }
+
+  // ===== radargram =====
+  ({ ctx, w, h } = setup($('c2'))); ctx.font = font;
+  const ph2 = h - T - B, Yt = t => T + t / TMAX * ph2, nv = v => cl(v / DISP, -1, 1);
+  ctx.fillStyle = panel; ctx.fillRect(L, T, pw, ph2);
+  if (n) {
+    if (S.mode === 'gray') {
+      const off = document.createElement('canvas'); off.width = n; off.height = NS;
+      const ox = off.getContext('2d'), im = ox.createImageData(n, NS);
+      for (let i = 0; i < n; i++) for (let k = 0; k < NS; k++) {
+        const g = Math.round(127.5 - 127.5 * nv(S.tr[i][k])), q = 4 * (k * n + i);
+        im.data[q] = im.data[q + 1] = im.data[q + 2] = g; im.data[q + 3] = 255;
+      }
+      ox.putImageData(im, 0, 0); ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(off, 0, 0, n, NS, Xg(xAt(0) - S.dx / 2), T, n * S.dx / XW * pw, ph2);
+    } else {
+      ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph2); ctx.clip();
+      ctx.strokeStyle = ink; ctx.lineWidth = 1; const sc = 0.9 * S.dx / XW * pw;
+      for (let i = 0; i < n; i++) {
+        const x0 = Xg(xAt(i)); ctx.beginPath();
+        for (let k = 0; k < NS; k++) { const x = x0 + nv(S.tr[i][k]) * sc, y = Yt(k * DT); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  ctx.strokeStyle = grid; ctx.fillStyle = muted; ctx.lineWidth = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  ctx.globalAlpha = S.mode === 'gray' && n ? 0.5 : 1;
+  for (let x = 0; x <= XW; x++) ln(ctx, Xg(x) + .5, T, Xg(x) + .5, T + ph2);
+  for (let t = 0; t <= TMAX; t += 20) ln(ctx, L, Yt(t) + .5, L + pw, Yt(t) + .5);
+  ctx.globalAlpha = 1;
+  for (let x = 0; x <= XW; x++) ctx.fillText(String(x), Xg(x), T + ph2 + 8);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let t = 0; t <= TMAX; t += 20) ctx.fillText(String(t), L - 8, Yt(t));
+  ctx.strokeStyle = muted; ctx.strokeRect(L + .5, T + .5, pw - 1, ph2 - 1);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('Distance (m)', L + pw / 2, T + ph2 + 24);
+  ctx.save(); ctx.translate(13, T + ph2 / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('Two-way travel time (ns)', 0, 0); ctx.restore();
+  $('stats').innerHTML = `<li>Trace <b>${n} / ${N}</b></li><li>v₁ <b>${vf(S.e[0])} m/ns</b></li><li>f <b>${S.f} MHz</b></li><li>Objects <b>${S.obj.length}</b></li>`;
+}
+
+// ---------- drag objects ----------
+const cv = $('c1');
+const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const hit = (x, y) => { if (!G) return -1; for (let i = S.obj.length - 1; i >= 0; i--) { const g = G.geo(S.obj[i]); if (((x - g.cx) / g.rx) ** 2 + ((y - g.cy) / g.ry) ** 2 <= 1.6) return i; } return -1; };
+cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); const i = hit(x, y); if (i >= 0) { S.drag = true; S.sel = i; refresh(); cv.setPointerCapture(e.pointerId); } });
+cv.addEventListener('pointermove', e => {
+  const [x, y] = pos(e);
+  if (!S.drag) { cv.style.cursor = hit(x, y) >= 0 ? 'move' : 'default'; return; }
+  const o = ob(); o.x = (x - L) / G.pw * XW; o.z = (y - G.T) / G.ph * (ZM + AIR) - AIR; fix(); refresh(); clear();
+});
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { S.drag = false; }));
+
+let pend = 0;
+const ro = new ResizeObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; draw(); }); });
+document.querySelectorAll('.cwrap').forEach(e => ro.observe(e));
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+refresh(); draw();
+</script>
+</body>
+</html>
