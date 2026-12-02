@@ -146,5 +146,23 @@
     "file": "ebook/mt1d-gwo.html",
     "tipe": "html",
     "pdf": "#"
+  },
+  {
+    "id": "gpr_simulation",
+    "judul": {
+      "id": "Simulasi GPR",
+      "en": "Simulasi GPR"
+    },
+    "deskripsi": {
+      "id": "Simulasi GPR.",
+      "en": "Simulasi GPR."
+    },
+    "tag": [
+      "GPR",
+      "Simulation"
+    ],
+    "file": "ebook/gpr_simulation.html",
+    "tipe": "html",
+    "pdf": "#"
   }
 ]
